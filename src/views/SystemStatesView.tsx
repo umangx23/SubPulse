@@ -34,7 +34,7 @@ export const SystemStatesView: React.FC<SystemStatesViewProps> = ({
       </div>
 
       {/* Header */}
-      <header className="px-page-margin lg:px-gutter-xl pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <header className="px-[clamp(16px,3vw,40px)] pt-6 md:pt-8 pb-4 flex items-center justify-between gap-gutter-sm max-w-[1440px] w-full mx-auto">
         <div className="flex items-center gap-gutter-sm">
           <button
             type="button"
@@ -55,7 +55,7 @@ export const SystemStatesView: React.FC<SystemStatesViewProps> = ({
         </div>
       </header>
 
-      <main className="px-page-margin lg:px-gutter-xl flex flex-col gap-gutter-lg flex-1 max-w-2xl w-full mx-auto lg:mx-0">
+      <main className="px-[clamp(16px,3vw,40px)] pb-10 flex flex-col gap-6 flex-1 max-w-[1440px] w-full mx-auto">
         {/* Empty Subscriptions State */}
         <section
           aria-label="Empty subscriptions state"

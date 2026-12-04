@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { computeInitials, formatMoney } from '../lib/formatters';
+import { toMinorUnits } from '../lib/money';
 import {
   BillingCycle,
   CurrencyCode,
@@ -67,6 +68,7 @@ export const EditSubscriptionView: React.FC<EditSubscriptionViewProps> = ({
       avatarBg: existing?.avatarBg || AVATAR_COLORS[name.length % AVATAR_COLORS.length],
       category,
       price: numericPrice,
+      amountMinor: toMinorUnits(numericPrice, currency),
       currency,
       cycle,
       status,
@@ -89,7 +91,7 @@ export const EditSubscriptionView: React.FC<EditSubscriptionViewProps> = ({
   return (
     <div className="flex flex-col flex-1 pb-12">
       {/* Task Flow Header */}
-      <header className="px-page-margin lg:px-gutter-xl pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm sticky top-0 z-20 bg-light-surface dark:bg-dark-surface">
+      <header className="px-[clamp(16px,3vw,40px)] pt-6 md:pt-8 pb-4 flex items-center justify-between gap-gutter-sm sticky top-0 z-20 bg-[var(--bg)] max-w-[1440px] w-full mx-auto">
         <button
           type="button"
           onClick={onCancel}
@@ -112,7 +114,7 @@ export const EditSubscriptionView: React.FC<EditSubscriptionViewProps> = ({
         </button>
       </header>
 
-      <main className="px-page-margin lg:px-gutter-xl flex-1 max-w-2xl w-full mx-auto lg:mx-0">
+      <main className="px-[clamp(16px,3vw,40px)] pb-10 flex-1 max-w-[1440px] w-full mx-auto">
         <form id="subscription-form" onSubmit={handleSubmit} className="flex flex-col gap-gutter-lg">
           {/* Core Service Info Card */}
           <section
@@ -174,6 +176,7 @@ export const EditSubscriptionView: React.FC<EditSubscriptionViewProps> = ({
                   <option value="EUR">EUR (€)</option>
                   <option value="GBP">GBP (£)</option>
                   <option value="CAD">CAD ($)</option>
+                  <option value="JPY">JPY (¥)</option>
                 </select>
               </div>
             </div>

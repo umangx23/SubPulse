@@ -162,7 +162,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
       </header>
 
       {/* DESKTOP HEADER */}
-      <header className="hidden lg:flex px-gutter-xl pt-gutter-xl pb-gutter-md items-center justify-between gap-gutter-md">
+      <header className="hidden lg:flex px-[clamp(16px,3vw,40px)] pt-8 pb-4 items-center justify-between gap-gutter-md max-w-[1440px] w-full mx-auto">
         <div>
           <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
             All subscriptions
@@ -199,7 +199,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
         </div>
       </header>
 
-      <main className="px-page-margin lg:px-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg flex-1">
+      <main className="px-[clamp(16px,3vw,40px)] pb-10 flex flex-col gap-gutter-md lg:gap-gutter-lg flex-1 max-w-[1440px] w-full mx-auto">
         {/* Mobile Search Bar */}
         <div className="lg:hidden relative flex items-center">
           <span

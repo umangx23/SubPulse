@@ -64,7 +64,7 @@ export const SubscriptionDetailView: React.FC<SubscriptionDetailViewProps> = ({
   return (
     <div className="flex flex-col flex-1">
       {/* Contextual Detail Header */}
-      <header className="px-page-margin lg:px-gutter-xl pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <header className="px-[clamp(16px,3vw,40px)] pt-6 md:pt-8 pb-4 flex items-center justify-between gap-gutter-sm max-w-[1440px] w-full mx-auto">
         <button
           type="button"
           onClick={onBack}
@@ -87,7 +87,7 @@ export const SubscriptionDetailView: React.FC<SubscriptionDetailViewProps> = ({
         </button>
       </header>
 
-      <main className="px-page-margin lg:px-gutter-xl flex flex-col gap-gutter-lg flex-1 max-w-2xl lg:max-w-3xl w-full mx-auto lg:mx-0">
+      <main className="px-[clamp(16px,3vw,40px)] pb-10 flex flex-col gap-6 flex-1 max-w-[1440px] w-full mx-auto">
         {/* Hero Service Summary Card */}
         <article className="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl shadow-[0_4px_20px_-2px_rgba(26,27,35,0.06)] flex flex-col gap-gutter-lg">
           <div className="flex items-start justify-between gap-gutter-md">

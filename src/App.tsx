@@ -20,11 +20,14 @@ import {
 } from './lib/cloudSync';
 import { clearSubPulseStore, loadSubPulseStore, saveSubPulseStore } from './lib/db';
 import { computeInitials } from './lib/formatters';
+import { convertMinor, DEFAULT_FX_RATES, fromMinorUnits, toMinorUnits } from './lib/money';
 import { supabase } from './lib/supabase';
+import { useTheme } from './theme/ThemeProvider';
 import {
   AppSettings,
   AppView,
   CloudSnapshot,
+  CurrencyCode,
   HouseholdMember,
   SubPulseStore,
   Subscription,
@@ -42,6 +45,7 @@ import { OnboardingView, SetupCompletionPayload } from './views/OnboardingView';
 import { SavingsAuditView } from './views/SavingsAuditView';
 import { SettingsView } from './views/SettingsView';
 import { AuthScreenMode, SignInView } from './views/SignInView';
+import { StyleguideView } from './views/StyleguideView';
 import { SubscriptionDetailView } from './views/SubscriptionDetailView';
 import { SubscriptionsView } from './views/SubscriptionsView';
 import { SystemStatesView } from './views/SystemStatesView';
@@ -421,21 +425,15 @@ export default function App() {
     }
   }, [store, isHydrating]);
 
-  // Synchronize theme class on <html>
-  const effectiveIsDark = useMemo(() => {
-    if (store.settings.theme === 'dark') return true;
-    if (store.settings.theme === 'light') return false;
-    return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  }, [store.settings.theme]);
+  const { resolvedTheme, setTheme: setProviderTheme } = useTheme();
+  const effectiveIsDark = resolvedTheme === 'dark';
 
+  // Keep ThemeProvider synced when store.settings.theme changes (e.g. from cloud sync)
   useEffect(() => {
-    const root = document.documentElement;
-    if (effectiveIsDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+    if (!isHydrating && store.settings.theme) {
+      setProviderTheme(store.settings.theme);
     }
-  }, [effectiveIsDark]);
+  }, [isHydrating, store.settings.theme, setProviderTheme]);
 
   const navigate = useCallback(
     (view: AppView) => {
@@ -757,6 +755,65 @@ export default function App() {
   const handleToggleTheme = useCallback(() => {
     handleUpdateSettings({ theme: effectiveIsDark ? 'light' : 'dark' });
   }, [effectiveIsDark, handleUpdateSettings]);
+
+  const handleMigrateCurrency = useCallback(
+    (nextCurrency: CurrencyCode, convertCap: boolean) => {
+      const currentSettings = storeRef.current.settings;
+      const prevCurrency = currentSettings.currency;
+      if (prevCurrency === nextCurrency) return;
+
+      const convertAmount = (val: number) =>
+        fromMinorUnits(
+          convertMinor(
+            toMinorUnits(val, prevCurrency),
+            prevCurrency,
+            nextCurrency,
+            DEFAULT_FX_RATES
+          ),
+          nextCurrency
+        );
+
+      const nextCategoryCaps =
+        convertCap && currentSettings.categoryCaps
+          ? (Object.fromEntries(
+              Object.entries(currentSettings.categoryCaps).map(([k, v]) => [
+                k,
+                typeof v === 'number' ? convertAmount(v) : v,
+              ])
+            ) as AppSettings['categoryCaps'])
+          : currentSettings.categoryCaps;
+
+      const nextSettings: AppSettings = {
+        ...currentSettings,
+        currency: nextCurrency,
+        monthlyBudgetCap: convertCap
+          ? convertAmount(currentSettings.monthlyBudgetCap)
+          : currentSettings.monthlyBudgetCap,
+        annualTrimGoal: convertCap
+          ? convertAmount(currentSettings.annualTrimGoal)
+          : currentSettings.annualTrimGoal,
+        savedYtd: convertCap ? convertAmount(currentSettings.savedYtd) : currentSettings.savedYtd,
+        categoryCaps: nextCategoryCaps,
+      };
+
+      const cloudUserId = !storeRef.current.isGuestMode ? storeRef.current.cloudUserId : undefined;
+      setStore((prev) => ({
+        ...prev,
+        settings: nextSettings,
+      }));
+      if (cloudUserId) {
+        void runCloudWrite(() =>
+          syncUserSettings(cloudUserId, nextSettings, storeRef.current.hasCompletedOnboarding)
+        );
+      }
+      showToast(
+        convertCap
+          ? `Workspace currency switched to ${nextCurrency} (budget cap converted)`
+          : `Workspace currency switched to ${nextCurrency} (budget cap number kept)`
+      );
+    },
+    [runCloudWrite, showToast]
+  );
 
   const handleInviteMember = useCallback(
     (member: HouseholdMember) => {
@@ -1102,6 +1159,23 @@ export default function App() {
             }}
             onSelectSubscription={handleSelectSubscription}
             onAddNew={handleAddNew}
+            onCancelPlan={handleCancelPlan}
+            onTogglePause={handleTogglePause}
+            onConvertTrial={(id) => {
+              const target = storeRef.current.subscriptions.find((s) => s.id === id);
+              if (!target) return;
+              const updated: Subscription = {
+                ...target,
+                status: 'active',
+                trialEndsSoon: false,
+              };
+              handleSaveSubscription(updated, false);
+              setCurrentView('dashboard');
+              showToast(`Converted "${target.name}" to active paid plan`, () => {
+                handleSaveSubscription(target, false);
+              });
+            }}
+            onUpdateMonthlyCap={(cap) => handleUpdateSettings({ monthlyBudgetCap: cap })}
             onShowToast={(m) => showToast(m)}
           />
         )}
@@ -1207,6 +1281,7 @@ export default function App() {
             onSyncNow={handleSyncNow}
             onNavigate={navigate}
             onUpdateSettings={handleUpdateSettings}
+            onMigrateCurrency={handleMigrateCurrency}
             onLogOut={handleSignOut}
             onResetAllData={handleResetAllData}
             onShowToast={(m) => showToast(m)}
@@ -1217,6 +1292,13 @@ export default function App() {
           <SystemStatesView
             onBack={() => navigate('settings')}
             onAddNew={handleAddNew}
+            onShowToast={(m) => showToast(m)}
+          />
+        )}
+
+        {currentView === 'styleguide' && (
+          <StyleguideView
+            onBack={() => navigate('dashboard')}
             onShowToast={(m) => showToast(m)}
           />
         )}

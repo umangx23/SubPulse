@@ -65,7 +65,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
   return (
     <div className="flex flex-col flex-1">
       {/* Contextual Header */}
-      <header className="px-page-margin lg:px-gutter-xl pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <header className="px-[clamp(16px,3vw,40px)] pt-6 md:pt-8 pb-4 flex items-center justify-between gap-gutter-sm max-w-[1440px] w-full mx-auto">
         <button
           type="button"
           onClick={onBack}
@@ -86,9 +86,9 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
         </button>
       </header>
 
-      <main className="px-page-margin lg:px-gutter-xl flex flex-col gap-gutter-lg flex-1 max-w-2xl lg:max-w-3xl w-full mx-auto lg:mx-0">
+      <main className="px-[clamp(16px,3vw,40px)] pb-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start flex-1 max-w-[1440px] w-full mx-auto">
         {/* Alerts Feed */}
-        <section aria-label="Recent alerts" className="flex flex-col gap-gutter-sm">
+        <section aria-label="Recent alerts" className="lg:col-span-7 flex flex-col gap-gutter-sm">
           {alerts.map((alert) => {
             const style = iconForType(alert.type);
             return (
@@ -132,7 +132,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
         {/* Delivery & Calendar Sync Controls */}
         <section
           aria-label="Notification channels"
-          className="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg shadow-[0_4px_20px_-2px_rgba(26,27,35,0.06)] flex flex-col gap-gutter-md"
+          className="lg:col-span-5 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg shadow-[0_4px_20px_-2px_rgba(26,27,35,0.06)] flex flex-col gap-gutter-md"
         >
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
             Delivery channels

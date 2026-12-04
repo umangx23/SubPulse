@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="dark" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -9,19 +9,47 @@
     <meta property="og:description" content="Track household subscription splits, catch ending free trials, analyze spend trends, and stay under your monthly budget cap." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#11131B" />
+    <meta name="theme-color" content="#0B0D12" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="SubPulse" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('subpulse_theme_prefs_v1');
+          var prefs = raw ? JSON.parse(raw) : {};
+          var mode = prefs.theme || 'dark';
+          var resolved =
+            mode === 'system'
+              ? window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+              : mode === 'light'
+              ? 'light'
+              : 'dark';
+          var root = document.documentElement;
+          root.dataset.theme = resolved;
+          root.dataset.accent = prefs.accent || 'indigo';
+          root.dataset.highContrast = prefs.highContrast ? 'true' : 'false';
+          root.dataset.reduceTransparency = prefs.reduceTransparency ? 'true' : 'false';
+          root.style.colorScheme = resolved;
+          if (resolved === 'dark') root.classList.add('dark');
+          else root.classList.remove('dark');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0B0D12' : '#F6F7FB');
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&family=Source+Code+Pro:wght@500;600&display=swap" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary">
+  <body class="bg-[var(--bg)] text-[var(--text)] font-body antialiased selection:bg-[var(--primary-soft)] selection:text-[var(--text)]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

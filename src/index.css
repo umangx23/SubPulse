@@ -1,94 +1,103 @@
 @import "tailwindcss";
+@import "./theme/tokens.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-accent: #E11D48;
+  --color-accent: var(--danger);
   --color-on-accent: #FFFFFF;
-  --color-success: #15803D;
-  --color-on-success: #FFFFFF;
-  --color-success-container: #DCFCE7;
-  --color-on-success-container: #14532D;
-  --color-warning: #B45309;
-  --color-on-warning: #FFFFFF;
-  --color-warning-container: #FEF3C7;
-  --color-on-warning-container: #78350F;
+  --color-success: var(--success);
+  --color-on-success: #0B0D12;
+  --color-success-container: var(--success-soft);
+  --color-on-success-container: var(--success);
+  --color-warning: var(--warning);
+  --color-on-warning: #0B0D12;
+  --color-warning-container: var(--warning-soft);
+  --color-on-warning-container: var(--warning);
 
-  --color-light-primary: #0037B0;
-  --color-light-on-primary: #FFFFFF;
-  --color-light-primary-container: #1D4ED8;
-  --color-light-on-primary-container: #CAD3FF;
-  --color-light-secondary: #4D5B94;
-  --color-light-on-secondary: #FFFFFF;
-  --color-light-secondary-container: #B0BEFE;
-  --color-light-on-secondary-container: #3D4C83;
-  --color-light-tertiary: #8E0026;
-  --color-light-on-tertiary: #FFFFFF;
-  --color-light-tertiary-container: #BA0035;
-  --color-light-on-tertiary-container: #FFC7C9;
-  --color-light-error: #BA1A1A;
+  --color-light-primary: var(--primary);
+  --color-light-on-primary: var(--primary-fg);
+  --color-light-primary-container: var(--primary-strong);
+  --color-light-on-primary-container: var(--primary-fg);
+  --color-light-secondary: var(--text-muted);
+  --color-light-on-secondary: var(--surface-1);
+  --color-light-secondary-container: var(--surface-3);
+  --color-light-on-secondary-container: var(--text);
+  --color-light-tertiary: var(--warning);
+  --color-light-on-tertiary: var(--primary-fg);
+  --color-light-tertiary-container: var(--warning-soft);
+  --color-light-on-tertiary-container: var(--warning);
+  --color-light-error: var(--danger);
   --color-light-on-error: #FFFFFF;
-  --color-light-error-container: #FFDAD6;
-  --color-light-on-error-container: #93000A;
-  --color-light-background: #FAF8FF;
-  --color-light-on-background: #1A1B23;
-  --color-light-surface: #FAF8FF;
-  --color-light-surface-dim: #D9D9E5;
-  --color-light-surface-bright: #FAF8FF;
-  --color-light-surface-container-lowest: #FFFFFF;
-  --color-light-surface-container-low: #F3F2FE;
-  --color-light-surface-container: #EDEDF9;
-  --color-light-surface-container-high: #E8E7F3;
-  --color-light-surface-container-highest: #E2E1ED;
-  --color-light-on-surface: #1A1B23;
-  --color-light-surface-variant: #E0E1F4;
-  --color-light-on-surface-variant: #434655;
-  --color-light-outline: #747686;
-  --color-light-outline-variant: #C4C5D7;
-  --color-light-inverse-surface: #2E3039;
-  --color-light-inverse-on-surface: #F0F0FB;
-  --color-light-inverse-primary: #B7C4FF;
+  --color-light-error-container: var(--danger-soft);
+  --color-light-on-error-container: var(--danger);
+  --color-light-background: var(--bg);
+  --color-light-on-background: var(--text);
+  --color-light-surface: var(--bg);
+  --color-light-surface-dim: var(--surface-2);
+  --color-light-surface-bright: var(--surface-1);
+  --color-light-surface-container-lowest: var(--surface-1);
+  --color-light-surface-container-low: var(--surface-2);
+  --color-light-surface-container: var(--surface-2);
+  --color-light-surface-container-high: var(--surface-3);
+  --color-light-surface-container-highest: var(--surface-3);
+  --color-light-on-surface: var(--text);
+  --color-light-surface-variant: var(--surface-3);
+  --color-light-on-surface-variant: var(--text-muted);
+  --color-light-outline: var(--text-faint);
+  --color-light-outline-variant: var(--border);
+  --color-light-inverse-surface: #0F172A;
+  --color-light-inverse-on-surface: #F8FAFC;
+  --color-light-inverse-primary: var(--primary);
 
-  --color-dark-primary: #B7C4FF;
-  --color-dark-on-primary: #002682;
-  --color-dark-primary-container: #1D4ED8;
-  --color-dark-on-primary-container: #CAD3FF;
-  --color-dark-secondary: #B7C4FF;
-  --color-dark-on-secondary: #1D2C63;
-  --color-dark-secondary-container: #35437B;
-  --color-dark-on-secondary-container: #A4B2F1;
-  --color-dark-tertiary: #FFB3B6;
-  --color-dark-on-tertiary: #68001A;
-  --color-dark-tertiary-container: #BA0035;
-  --color-dark-on-tertiary-container: #FFC7C9;
-  --color-dark-error: #FFB4AB;
-  --color-dark-on-error: #690005;
-  --color-dark-error-container: #93000A;
-  --color-dark-on-error-container: #FFDAD6;
-  --color-dark-background: #11131B;
-  --color-dark-on-background: #E2E1ED;
-  --color-dark-surface: #11131B;
-  --color-dark-surface-dim: #11131B;
-  --color-dark-surface-bright: #373942;
-  --color-dark-surface-container-lowest: #0C0E16;
-  --color-dark-surface-container-low: #1A1B23;
-  --color-dark-surface-container: #1E1F27;
-  --color-dark-surface-container-high: #282932;
-  --color-dark-surface-container-highest: #33343D;
-  --color-dark-on-surface: #E2E1ED;
-  --color-dark-surface-variant: #434655;
-  --color-dark-on-surface-variant: #C4C5D7;
-  --color-dark-outline: #8E90A0;
-  --color-dark-outline-variant: #434655;
-  --color-dark-inverse-surface: #E2E1ED;
-  --color-dark-inverse-on-surface: #2E3039;
-  --color-dark-inverse-primary: #2151DA;
+  --color-dark-primary: var(--primary);
+  --color-dark-on-primary: var(--primary-fg);
+  --color-dark-primary-container: var(--primary-strong);
+  --color-dark-on-primary-container: var(--primary-fg);
+  --color-dark-secondary: var(--text-muted);
+  --color-dark-on-secondary: var(--surface-1);
+  --color-dark-secondary-container: var(--surface-3);
+  --color-dark-on-secondary-container: var(--text);
+  --color-dark-tertiary: var(--warning);
+  --color-dark-on-tertiary: var(--primary-fg);
+  --color-dark-tertiary-container: var(--warning-soft);
+  --color-dark-on-tertiary-container: var(--warning);
+  --color-dark-error: var(--danger);
+  --color-dark-on-error: #0B0D12;
+  --color-dark-error-container: var(--danger-soft);
+  --color-dark-on-error-container: var(--danger);
+  --color-dark-background: var(--bg);
+  --color-dark-on-background: var(--text);
+  --color-dark-surface: var(--bg);
+  --color-dark-surface-dim: var(--surface-1);
+  --color-dark-surface-bright: var(--surface-3);
+  --color-dark-surface-container-lowest: var(--surface-1);
+  --color-dark-surface-container-low: var(--surface-2);
+  --color-dark-surface-container: var(--surface-2);
+  --color-dark-surface-container-high: var(--surface-3);
+  --color-dark-surface-container-highest: var(--surface-3);
+  --color-dark-on-surface: var(--text);
+  --color-dark-surface-variant: var(--surface-3);
+  --color-dark-on-surface-variant: var(--text-muted);
+  --color-dark-outline: var(--text-faint);
+  --color-dark-outline-variant: var(--border);
+  --color-dark-inverse-surface: #E8EAF0;
+  --color-dark-inverse-on-surface: #0B0D12;
+  --color-dark-inverse-primary: var(--primary);
 
-  --radius-sm: 6px;
-  --radius-DEFAULT: 10px;
-  --radius-md: 14px;
+  --radius-sm: 8px;
+  --radius-DEFAULT: 12px;
+  --radius-md: 12px;
   --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
   --radius-full: 9999px;
+
+  --font-display: var(--font-sans);
+  --font-headline: var(--font-sans);
+  --font-title: var(--font-sans);
+  --font-body: var(--font-sans);
+  --font-label: var(--font-sans);
+  --font-mono: var(--font-mono);
 
   --spacing-gutter-xs: 4px;
   --spacing-gutter-sm: 8px;
@@ -190,6 +199,15 @@
 }
 
 /* Mobile & PC Micro-Interactions */
+body {
+  background-color: var(--bg);
+  background-image: var(--bg-glow);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
 * {
   -webkit-tap-highlight-color: transparent;
 }
@@ -246,4 +264,25 @@ button, a, [role="button"] {
 
 .animate-fade-in {
   animation: fadeIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth fade + delayed visibility for collapsed neighbour stat cards */
+.stat-compact-fade {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 180ms var(--ease), visibility 0s linear 0s;
+}
+
+.stat-compact-fade[data-compact='true'] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 180ms var(--ease), visibility 0s linear 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-compact-fade,
+  .stat-compact-fade[data-compact='true'] {
+    transition: opacity 120ms linear;
+  }
 }

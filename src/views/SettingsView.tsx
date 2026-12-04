@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { REFERENCE_TODAY } from '../data/seedData';
 import { formatCloudError, requestPasswordReset } from '../lib/cloudSync';
-import { downloadFile, generateICSFeed, subscriptionsToCSV } from '../lib/formatters';
+import { downloadFile, formatMoney, generateICSFeed, subscriptionsToCSV } from '../lib/formatters';
+import { convertMinor, DEFAULT_FX_RATES, fromMinorUnits, toMinorUnits } from '../lib/money';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { ACCENT_PRESETS, useTheme } from '../theme/ThemeProvider';
 import { AppSettings, AppView, CurrencyCode, Subscription, SyncStatus, ThemeMode } from '../types/subpulse';
 
 interface SettingsViewProps {
@@ -18,6 +20,7 @@ interface SettingsViewProps {
   onSyncNow: () => void;
   onNavigate: (view: AppView) => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
+  onMigrateCurrency: (nextCurrency: CurrencyCode, convertCap: boolean) => void;
   onLogOut: (clearLocalData: boolean) => void;
   onResetAllData: () => void;
   onShowToast: (msg: string) => void;
@@ -35,18 +38,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSyncNow,
   onNavigate,
   onUpdateSettings,
+  onMigrateCurrency,
   onLogOut,
   onResetAllData,
   onShowToast,
 }) => {
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [pendingCurrency, setPendingCurrency] = useState<CurrencyCode | null>(null);
   const [editingQuietHours, setEditingQuietHours] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [apiKeyDraft, setApiKeyDraft] = useState(settings.geminiApiKey || '');
   const [showApiKey, setShowApiKey] = useState(false);
   const [isTestingKey, setIsTestingKey] = useState(false);
   const [keyTestStatus, setKeyTestStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const {
+    theme: activeTheme,
+    accent,
+    highContrast,
+    reduceTransparency,
+    setTheme,
+    setAccent,
+    setHighContrast,
+    setReduceTransparency,
+  } = useTheme();
 
   const isCloudSignedIn = !isGuestMode;
 
@@ -170,7 +185,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </header>
 
       {/* DESKTOP HEADER */}
-      <header className="hidden lg:flex px-gutter-xl pt-gutter-xl pb-gutter-md items-center justify-between gap-gutter-md">
+      <header className="hidden lg:flex px-[clamp(16px,3vw,40px)] pt-8 pb-4 items-center justify-between gap-gutter-md max-w-[1440px] w-full mx-auto">
         <div>
           <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
             Settings &amp; backup
@@ -201,7 +216,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
       </header>
 
-      <main className="px-page-margin lg:px-gutter-xl flex flex-col gap-gutter-lg flex-1 max-w-2xl lg:max-w-3xl w-full mx-auto lg:mx-0">
+      <main className="px-[clamp(16px,3vw,40px)] pb-10 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start flex-1 max-w-[1440px] w-full mx-auto">
+        <div className="flex flex-col gap-6">
         {/* Cloud Account & Email Backup Section */}
         <section
           aria-label="Account and cloud backup"
@@ -350,117 +366,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             chevron_right
           </span>
         </button>
-
-        {/* Preferences & Appearance */}
-        <section
-          aria-label="Preferences"
-          className="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg shadow-[0_4px_20px_-2px_rgba(26,27,35,0.06)] flex flex-col gap-gutter-md"
-        >
-          <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-            Preferences
-          </h2>
-
-          <div className="flex items-center justify-between gap-gutter-sm">
-            <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-              Theme
-            </span>
-            <div className="inline-grid grid-cols-3 p-1 rounded-md bg-light-surface-container dark:bg-dark-surface-container">
-              {(['light', 'dark', 'system'] as ThemeMode[]).map((mode) => {
-                const active = settings.theme === mode;
-                const label = mode === 'system' ? 'Auto' : mode.charAt(0).toUpperCase() + mode.slice(1);
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => onUpdateSettings({ theme: mode })}
-                    className={`px-2.5 py-1 rounded-DEFAULT font-label text-label-sm transition-colors ${
-                      active
-                        ? 'bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-primary dark:text-dark-primary shadow-sm'
-                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-            <label htmlFor="settings-currency" className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-              Base currency
-            </label>
-            <select
-              id="settings-currency"
-              value={settings.currency}
-              onChange={(e) => {
-                onUpdateSettings({ currency: e.target.value as CurrencyCode });
-                onShowToast(`Base currency set to ${e.target.value}`);
-              }}
-              className="min-h-[40px] px-3 py-1 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-md text-light-primary dark:text-dark-primary"
-            >
-              <option value="USD">USD ($)</option>
-              <option value="INR">INR (₹)</option>
-              <option value="EUR">EUR (€)</option>
-              <option value="GBP">GBP (£)</option>
-              <option value="CAD">CAD ($)</option>
-            </select>
-          </div>
-
-          <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-            <label htmlFor="settings-country" className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-              Country / Region
-            </label>
-            <select
-              id="settings-country"
-              value={settings.country || 'United States'}
-              onChange={(e) => {
-                onUpdateSettings({ country: e.target.value });
-                onShowToast(`Country set to ${e.target.value}`);
-              }}
-              className="min-h-[40px] px-3 py-1 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
-            >
-              <option value="India">India</option>
-              <option value="United States">United States</option>
-              <option value="United Kingdom">United Kingdom</option>
-              <option value="Canada">Canada</option>
-              <option value="European Union">European Union</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-
-          <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-            <div className="flex items-center justify-between gap-gutter-sm">
-              <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                Notification quiet hours
-              </span>
-              <button
-                type="button"
-                onClick={() => setEditingQuietHours((v) => !v)}
-                className="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums hover:underline"
-              >
-                {settings.quietHoursStart} – {settings.quietHoursEnd}
-              </button>
-            </div>
-            {editingQuietHours && (
-              <div className="flex items-center gap-gutter-sm">
-                <input
-                  type="time"
-                  value={settings.quietHoursStart}
-                  onChange={(e) => onUpdateSettings({ quietHoursStart: e.target.value })}
-                  className="min-h-[40px] px-2.5 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm"
-                />
-                <span className="font-body text-body-sm">to</span>
-                <input
-                  type="time"
-                  value={settings.quietHoursEnd}
-                  onChange={(e) => onUpdateSettings({ quietHoursEnd: e.target.value })}
-                  className="min-h-[40px] px-2.5 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm"
-                />
-              </div>
-            )}
-          </div>
-        </section>
 
         {/* Optional AI Features (BYOK) */}
         <section
@@ -631,9 +536,207 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onClick={() => setShowDeleteConfirm(true)}
             className="w-full min-h-[44px] px-4 py-2.5 rounded-md bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-lg hover:opacity-90"
           >
-            Reset local app &amp; clear device data
+            <span className="font-label text-label-sm">Reset local app &amp; clear device data</span>
           </button>
         </section>
+        </div>
+
+        {/* Right Column: Preferences & Theme */}
+        <div className="flex flex-col gap-6 lg:sticky lg:top-24">
+        <section
+          aria-label="Preferences"
+          className="rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg shadow-[0_4px_20px_-2px_rgba(26,27,35,0.06)] flex flex-col gap-gutter-md"
+        >
+          <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+            Preferences
+          </h2>
+
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+              Theme
+            </span>
+            <div className="inline-grid grid-cols-3 p-1 rounded-md bg-[var(--surface-2)] border border-[var(--border)]">
+              {(['light', 'dark', 'system'] as ThemeMode[]).map((mode) => {
+                const active = activeTheme === mode;
+                const label = mode === 'system' ? 'Auto' : mode.charAt(0).toUpperCase() + mode.slice(1);
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => {
+                      setTheme(mode);
+                      onUpdateSettings({ theme: mode });
+                    }}
+                    className={`px-2.5 py-1 rounded-sm font-label text-label-sm transition-colors ${
+                      active
+                        ? 'bg-[var(--surface-1)] text-[var(--primary)] shadow-sm'
+                        : 'text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-[var(--border)]">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <span className="font-body text-body-md text-[var(--text)]">
+                Accent color
+              </span>
+              <span className="font-label text-label-sm text-[var(--text-muted)] capitalize">
+                {accent}
+              </span>
+            </div>
+            <div className="grid grid-cols-6 gap-2">
+              {ACCENT_PRESETS.map((preset) => {
+                const selected = accent === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      setAccent(preset.id);
+                      onUpdateSettings({ accent: preset.id });
+                      onShowToast(`Accent set to ${preset.label}`);
+                    }}
+                    aria-label={`Accent ${preset.label}`}
+                    aria-pressed={selected}
+                    className={`min-h-[40px] rounded-md border flex items-center justify-center transition-transform active:scale-95 ${
+                      selected
+                        ? 'border-[var(--primary)] bg-[var(--primary-soft)] ring-2 ring-[var(--primary)]/30'
+                        : 'border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    <span
+                      className="w-4 h-4 rounded-full"
+                      style={{ backgroundColor: preset.swatch }}
+                      aria-hidden="true"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-[var(--border)]">
+            <div className="flex flex-col">
+              <span className="font-body text-body-md text-[var(--text)]">High contrast</span>
+              <span className="font-body text-body-sm text-[var(--text-muted)]">
+                Stronger borders and text contrast
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={highContrast}
+              onChange={(e) => {
+                setHighContrast(e.target.checked);
+                onUpdateSettings({ highContrast: e.target.checked });
+              }}
+              aria-label="Toggle high contrast"
+              className="w-6 h-6 rounded-sm accent-[var(--primary)]"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-[var(--border)]">
+            <div className="flex flex-col">
+              <span className="font-body text-body-md text-[var(--text)]">Reduce transparency</span>
+              <span className="font-body text-body-sm text-[var(--text-muted)]">
+                Disable backdrop blur and ambient glows
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={reduceTransparency}
+              onChange={(e) => {
+                setReduceTransparency(e.target.checked);
+                onUpdateSettings({ reduceTransparency: e.target.checked });
+              }}
+              aria-label="Toggle reduce transparency"
+              className="w-6 h-6 rounded-sm accent-[var(--primary)]"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <label htmlFor="settings-currency" className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+              Base currency
+            </label>
+            <select
+              id="settings-currency"
+              value={settings.currency}
+              onChange={(e) => {
+                const next = e.target.value as CurrencyCode;
+                if (next !== settings.currency) {
+                  setPendingCurrency(next);
+                }
+              }}
+              className="min-h-[40px] px-3 py-1 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-md text-light-primary dark:text-dark-primary"
+            >
+              <option value="USD">USD ($)</option>
+              <option value="INR">INR (₹)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="CAD">CAD ($)</option>
+              <option value="JPY">JPY (¥)</option>
+            </select>
+          </div>
+
+          <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <label htmlFor="settings-country" className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+              Country / Region
+            </label>
+            <select
+              id="settings-country"
+              value={settings.country || 'United States'}
+              onChange={(e) => {
+                onUpdateSettings({ country: e.target.value });
+                onShowToast(`Country set to ${e.target.value}`);
+              }}
+              className="min-h-[40px] px-3 py-1 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
+            >
+              <option value="India">India</option>
+              <option value="United States">United States</option>
+              <option value="United Kingdom">United Kingdom</option>
+              <option value="Canada">Canada</option>
+              <option value="European Union">European Union</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                Notification quiet hours
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditingQuietHours((v) => !v)}
+                className="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums hover:underline"
+              >
+                {settings.quietHoursStart} – {settings.quietHoursEnd}
+              </button>
+            </div>
+            {editingQuietHours && (
+              <div className="flex items-center gap-gutter-sm">
+                <input
+                  type="time"
+                  value={settings.quietHoursStart}
+                  onChange={(e) => onUpdateSettings({ quietHoursStart: e.target.value })}
+                  className="min-h-[40px] px-2.5 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm"
+                />
+                <span className="font-body text-body-sm">to</span>
+                <input
+                  type="time"
+                  value={settings.quietHoursEnd}
+                  onChange={(e) => onUpdateSettings({ quietHoursEnd: e.target.value })}
+                  className="min-h-[40px] px-2.5 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-sm"
+                />
+              </div>
+            )}
+          </div>
+        </section>
+        </div>
       </main>
 
       {/* Sign-Out Choice Modal */}
@@ -683,6 +786,70 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Currency Migration Confirmation */}
+      {pendingCurrency && (() => {
+        const convertedCap = fromMinorUnits(
+          convertMinor(
+            toMinorUnits(settings.monthlyBudgetCap, settings.currency),
+            settings.currency,
+            pendingCurrency,
+            DEFAULT_FX_RATES
+          ),
+          pendingCurrency
+        );
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="currency-migrate-title"
+          >
+            <div className="w-full max-w-md rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-xl shadow-xl flex flex-col gap-gutter-md border border-light-outline-variant dark:border-dark-outline-variant">
+              <h3 id="currency-migrate-title" className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                Switch workspace currency to {pendingCurrency}?
+              </h3>
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Subscriptions keep their original billing currency and are converted into {pendingCurrency} using FX rates as of {DEFAULT_FX_RATES.asOf} when computing totals.
+              </p>
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                How would you like to handle your monthly budget cap ({formatMoney(settings.monthlyBudgetCap, settings.currency)})?
+              </p>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = pendingCurrency;
+                    setPendingCurrency(null);
+                    onMigrateCurrency(target, true);
+                  }}
+                  className="w-full min-h-[44px] px-4 py-2 rounded-md bg-[var(--primary)] text-white font-label text-label-sm"
+                >
+                  Convert budget cap to {formatMoney(convertedCap, pendingCurrency)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = pendingCurrency;
+                    setPendingCurrency(null);
+                    onMigrateCurrency(target, false);
+                  }}
+                  className="w-full min-h-[44px] px-4 py-2 rounded-md border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
+                >
+                  Keep numeric cap ({formatMoney(settings.monthlyBudgetCap, pendingCurrency)})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingCurrency(null)}
+                  className="w-full min-h-[40px] px-4 py-2 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Reset Application Confirmation */}
       {showDeleteConfirm && (

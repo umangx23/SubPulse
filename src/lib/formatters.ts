@@ -1,32 +1,45 @@
 import { BillingCycle, CurrencyCode, Subscription } from '../types/subpulse';
-
-const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
-  USD: '$',
-  INR: '₹',
-  EUR: '€',
-  GBP: '£',
-  CAD: 'CA$',
-};
+import {
+  convertMinor,
+  DEFAULT_FX_RATES,
+  formatMoneyMinor,
+  fromMinorUnits,
+  toMinorUnits,
+} from './money';
 
 export function getCurrencySymbol(currency: CurrencyCode): string {
-  return CURRENCY_SYMBOLS[currency] || '$';
+  return (
+    new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    })
+      .format(0)
+      .replace(/[\d.,\s]/g, '') || currency
+  );
 }
 
-export function formatMoney(amount: number, currency: CurrencyCode = 'USD'): string {
-  const sym = getCurrencySymbol(currency);
-  const abs = Math.abs(amount);
-  const locale = currency === 'INR' ? 'en-IN' : 'en-US';
-  const formatted = abs.toLocaleString(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return amount < 0 ? `-${sym}${formatted}` : `${sym}${formatted}`;
+export function formatMoney(amount: number, currency: CurrencyCode = 'USD', locale?: string): string {
+  return formatMoneyMinor(toMinorUnits(amount, currency), currency, locale);
 }
 
-export function getUserSharePrice(sub: Pick<Subscription, 'price' | 'isShared' | 'splitCount'>): number {
+export function getUserSharePrice(sub: Pick<Subscription, 'price' | 'amountMinor' | 'currency' | 'isShared' | 'splitCount'>): number {
   const splits = sub.isShared && sub.splitCount > 1 ? sub.splitCount : 1;
-  // Match clean rounding (e.g., 19.99 / 4 = 4.9975 -> 4.99 or 5.00; keep 2 decimals)
-  return Math.floor((sub.price / splits) * 100 + 0.0001) / 100;
+  const minor = sub.amountMinor ?? toMinorUnits(sub.price, sub.currency);
+  const shareMinor = Math.floor(minor / splits);
+  return fromMinorUnits(shareMinor, sub.currency);
+}
+
+export function getConvertedSharePrice(
+  sub: Pick<Subscription, 'price' | 'amountMinor' | 'currency' | 'isShared' | 'splitCount'>,
+  targetCurrency: CurrencyCode
+): number {
+  const splits = sub.isShared && sub.splitCount > 1 ? sub.splitCount : 1;
+  const minor = sub.amountMinor ?? toMinorUnits(sub.price, sub.currency);
+  const shareMinor = Math.floor(minor / splits);
+  const convertedMinor = convertMinor(shareMinor, sub.currency, targetCurrency, DEFAULT_FX_RATES);
+  return fromMinorUnits(convertedMinor, targetCurrency);
 }
 
 export function toMonthlyAmount(amount: number, cycle: BillingCycle): number {
@@ -48,32 +61,68 @@ export function getMonthlyShare(sub: Subscription): number {
   return toMonthlyAmount(share, sub.cycle);
 }
 
+export function getConvertedMonthlyShare(sub: Subscription, targetCurrency: CurrencyCode): number {
+  if (sub.status === 'paused' || sub.status === 'cancelled') return 0;
+  const convertedShare = getConvertedSharePrice(sub, targetCurrency);
+  return toMonthlyAmount(convertedShare, sub.cycle);
+}
+
 export function formatCycleLabel(cycle: BillingCycle): string {
   return cycle.charAt(0).toUpperCase() + cycle.slice(1);
 }
 
-export function formatShortDate(isoDate: string): string {
+export function getLocalTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function pluralize(count: number, singular: string, plural?: string): string {
+  return `${count} ${count === 1 ? singular : plural || `${singular}s`}`;
+}
+
+export function formatShortDate(isoDate: string, locale = 'en-IN'): string {
   if (!isoDate) return '';
   const [y, m, d] = isoDate.split('-').map(Number);
   const date = new Date(y, (m || 1) - 1, d || 1);
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export function formatMonthDay(isoDate: string): string {
+export function formatMonthDay(isoDate: string, todayIso = getLocalTodayIso(), locale = 'en-IN'): string {
   if (!isoDate) return '';
   const [y, m, d] = isoDate.split('-').map(Number);
+  const [ty] = todayIso.split('-').map(Number);
   const date = new Date(y, (m || 1) - 1, d || 1);
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const daysAway = Math.abs(daysBetween(todayIso, isoDate));
+  const includeYear = y !== ty || daysAway > 330;
+  return date.toLocaleDateString(
+    locale,
+    includeYear
+      ? { day: 'numeric', month: 'short', year: 'numeric' }
+      : { day: 'numeric', month: 'short' }
+  );
 }
 
-export function formatWeekdayAndDate(isoDate: string, todayIso = '2026-11-26'): string {
+export function formatRelativeDays(daysAway: number): string {
+  if (daysAway === 0) return 'Today';
+  if (daysAway === 1) return 'Tomorrow';
+  if (daysAway === -1) return '1 day ago';
+  if (daysAway < -1) return `${Math.abs(daysAway)} days ago`;
+  return `in ${daysAway} days`;
+}
+
+export function formatWeekdayAndDate(isoDate: string, todayIso = getLocalTodayIso(), locale = 'en-IN'): string {
   const diff = daysBetween(todayIso, isoDate);
-  if (diff === 0) return `Today · ${formatMonthDay(isoDate)}`;
-  if (diff === 1) return `Tomorrow · ${formatMonthDay(isoDate)}`;
+  if (diff === 0) return `Today · ${formatMonthDay(isoDate, todayIso, locale)}`;
+  if (diff === 1) return `Tomorrow · ${formatMonthDay(isoDate, todayIso, locale)}`;
+  if (diff === -1) return `Yesterday · ${formatMonthDay(isoDate, todayIso, locale)}`;
+  if (diff < -1) return `${Math.abs(diff)} days ago · ${formatMonthDay(isoDate, todayIso, locale)}`;
   const [y, m, d] = isoDate.split('-').map(Number);
   const date = new Date(y, (m || 1) - 1, d || 1);
-  const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
-  return `${weekday} · ${formatMonthDay(isoDate)}`;
+  const weekday = date.toLocaleDateString(locale, { weekday: 'long' });
+  return `${weekday} · ${formatMonthDay(isoDate, todayIso, locale)}`;
 }
 
 export function daysBetween(startIso: string, endIso: string): number {

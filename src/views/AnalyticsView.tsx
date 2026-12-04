@@ -149,7 +149,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       </header>
 
       {/* DESKTOP HEADER */}
-      <header className="hidden lg:flex px-gutter-xl pt-gutter-xl pb-gutter-md items-center justify-between gap-gutter-md">
+      <header className="hidden lg:flex px-[clamp(16px,3vw,40px)] pt-8 pb-4 items-center justify-between gap-gutter-md max-w-[1440px] w-full mx-auto">
         <div>
           <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
             Insights &amp; budget
@@ -178,7 +178,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         </div>
       </header>
 
-      <main className="px-page-margin lg:px-gutter-xl flex flex-col gap-gutter-lg lg:gap-gutter-xl flex-1">
+      <main className="px-[clamp(16px,3vw,40px)] pb-10 flex flex-col gap-gutter-lg lg:gap-gutter-xl flex-1 max-w-[1440px] w-full mx-auto">
         {/* KPI Row (2-up mobile, 3-up desktop) */}
         <section aria-label="Insights summary" className="grid grid-cols-2 lg:grid-cols-3 gap-gutter-md lg:gap-gutter-lg items-stretch">
           <article className="h-full rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg lg:p-gutter-xl shadow-[0_4px_20px_-2px_rgba(26,27,35,0.06)] flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md">
@@ -389,7 +389,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     Overlapping storage
                   </h3>
                   <p className="font-body text-body-sm text-light-on-error-container dark:text-dark-on-error-container text-pretty">
-                    iCloud+ 2TB and Google One 2TB both cost $9.99/mo. Consolidating saves{' '}
+                    iCloud+ 2TB and Google One 2TB both cost {formatMoney(9.99, 'USD')}/mo. Consolidating saves{' '}
                     {formatMoney(metrics.overlapSavingsYr, settings.currency)}/yr.
                   </p>
                 </div>

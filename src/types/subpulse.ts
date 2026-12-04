@@ -8,9 +8,11 @@ export type SubscriptionCategory =
   | 'Cloud & Utilities'
   | 'Fitness';
 
-export type CurrencyCode = 'USD' | 'INR' | 'EUR' | 'GBP' | 'CAD';
+export type CurrencyCode = 'USD' | 'INR' | 'EUR' | 'GBP' | 'CAD' | 'JPY';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
+
+export type AccentPreset = 'indigo' | 'emerald' | 'rose' | 'amber' | 'sky' | 'violet';
 
 export type SyncStatus = 'local' | 'syncing' | 'synced' | 'pending' | 'error';
 
@@ -31,7 +33,8 @@ export type AppView =
   | 'settings'
   | 'signin'
   | 'onboarding'
-  | 'states';
+  | 'states'
+  | 'styleguide';
 
 export interface Subscription {
   id: string;
@@ -40,6 +43,7 @@ export interface Subscription {
   avatarBg: string;
   category: SubscriptionCategory;
   price: number;
+  amountMinor?: number;
   currency: CurrencyCode;
   cycle: BillingCycle;
   status: SubscriptionStatus;
@@ -54,6 +58,7 @@ export interface Subscription {
   notes: string;
   priceChangeDelta?: number; // e.g., +2.00 for Netflix hike
   trialEndsSoon?: boolean;
+  paymentFailed?: boolean;
   valueRating?: 'worth' | 'low' | 'unrated';
 }
 
@@ -93,6 +98,9 @@ export interface AppSettings {
   country?: string;
   timezone?: string;
   theme: ThemeMode;
+  accent?: AccentPreset;
+  highContrast?: boolean;
+  reduceTransparency?: boolean;
   monthlyBudgetCap: number;
   annualTrimGoal: number;
   savedYtd: number;
