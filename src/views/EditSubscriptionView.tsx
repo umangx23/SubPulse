@@ -33,7 +33,7 @@ export const EditSubscriptionView: React.FC<EditSubscriptionViewProps> = ({
 }) => {
   const isNew = !existing;
   const [name, setName] = useState(existing?.name || '');
-  const [price, setPrice] = useState(existing ? String(existing.price) : '12.99');
+  const [price, setPrice] = useState(existing ? String(existing.price) : '');
   const [currency, setCurrency] = useState<CurrencyCode>(existing?.currency || defaultCurrency);
   const [category, setCategory] = useState<SubscriptionCategory>(existing?.category || 'Entertainment');
   const [status, setStatus] = useState<SubscriptionStatus>(existing?.status || 'active');
@@ -140,7 +140,7 @@ export const EditSubscriptionView: React.FC<EditSubscriptionViewProps> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-gutter-md">
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5 min-w-0">
                 <label
                   htmlFor="sub-price"
                   className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
@@ -152,13 +152,14 @@ export const EditSubscriptionView: React.FC<EditSubscriptionViewProps> = ({
                   type="number"
                   step="0.01"
                   min="0"
+                  placeholder="0.00"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   required
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-mono text-title-md tabular-nums focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5 min-w-0">
                 <label
                   htmlFor="sub-currency"
                   className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
@@ -181,8 +182,8 @@ export const EditSubscriptionView: React.FC<EditSubscriptionViewProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-gutter-md">
-              <div className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div className="flex flex-col gap-1.5 min-w-0">
                 <label
                   htmlFor="sub-category"
                   className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
@@ -201,7 +202,7 @@ export const EditSubscriptionView: React.FC<EditSubscriptionViewProps> = ({
                   <option value="Fitness">Fitness</option>
                 </select>
               </div>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5 min-w-0">
                 <label
                   htmlFor="sub-status"
                   className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
@@ -253,8 +254,8 @@ export const EditSubscriptionView: React.FC<EditSubscriptionViewProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-gutter-md">
-              <div className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div className="flex flex-col gap-1.5 min-w-0">
                 <label
                   htmlFor="sub-next-date"
                   className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
@@ -266,10 +267,10 @@ export const EditSubscriptionView: React.FC<EditSubscriptionViewProps> = ({
                   type="date"
                   value={nextBillingDate}
                   onChange={(e) => setNextBillingDate(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2.5 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-mono text-title-md tabular-nums focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
+                  className="w-full max-w-full min-w-0 min-h-[44px] px-3 py-2.5 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-mono text-title-md tabular-nums focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
                 />
               </div>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5 min-w-0">
                 <label
                   htmlFor="sub-reminder"
                   className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"

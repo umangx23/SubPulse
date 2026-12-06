@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import { AlertCircle, CheckCircle2, Clock, RefreshCw } from 'lucide-react';
 import {
   formatMoney,
@@ -9,8 +9,11 @@ import {
   getUserSharePrice,
 } from '../../lib/formatters';
 import { CurrencyCode, Subscription } from '../../types/subpulse';
+import { monogramGradient, resolveBrandDomain, SubscriptionLogo } from '../SubscriptionLogo';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+
+export { monogramGradient, resolveBrandDomain };
 
 interface RenewalRowProps {
   subscription: Subscription;
@@ -26,54 +29,6 @@ interface RenewalRowProps {
   onCancelPlan?: (id: string) => void;
 }
 
-const BRAND_DOMAINS: Record<string, string> = {
-  netflix: 'netflix.com',
-  spotify: 'spotify.com',
-  icloud: 'icloud.com',
-  apple: 'apple.com',
-  youtube: 'youtube.com',
-  chatgpt: 'openai.com',
-  openai: 'openai.com',
-  claude: 'claude.ai',
-  figma: 'figma.com',
-  linear: 'linear.app',
-  canva: 'canva.com',
-  google: 'one.google.com',
-  amazon: 'amazon.in',
-  prime: 'primevideo.com',
-  jiohotstar: 'hotstar.com',
-  hotstar: 'hotstar.com',
-  notion: 'notion.so',
-  '1password': '1password.com',
-  backblaze: 'backblaze.com',
-};
-
-export function resolveBrandDomain(sub: Subscription): string | null {
-  try {
-    if (sub.manageUrl && sub.manageUrl.startsWith('http') && sub.manageUrl !== 'https://') {
-      const host = new URL(sub.manageUrl).hostname.replace(/^www\./, '');
-      if (host) return host;
-    }
-  } catch {
-    // ignore invalid URL
-  }
-  const lower = sub.name.toLowerCase();
-  for (const [key, domain] of Object.entries(BRAND_DOMAINS)) {
-    if (lower.includes(key)) return domain;
-  }
-  return null;
-}
-
-export function monogramGradient(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = (hash * 31 + name.charCodeAt(i)) % 360;
-  }
-  const h1 = hash;
-  const h2 = (hash + 42) % 360;
-  return `linear-gradient(135deg, hsla(${h1}, 70%, 55%, 0.24), hsla(${h2}, 70%, 45%, 0.14))`;
-}
-
 export const RenewalRow: React.FC<RenewalRowProps> = ({
   subscription,
   effectiveDate,
@@ -87,8 +42,6 @@ export const RenewalRow: React.FC<RenewalRowProps> = ({
   onTogglePause,
   onCancelPlan,
 }) => {
-  const [logoFailed, setLogoFailed] = useState(false);
-
   const isTrial = subscription.status === 'trial';
   const isOverdueTrial = isTrial && daysUntilNext < 0;
   const isPaymentFailed = Boolean(subscription.paymentFailed);
@@ -97,9 +50,6 @@ export const RenewalRow: React.FC<RenewalRowProps> = ({
   const isJustRenewed =
     !isTrueOverdue && subscription.status === 'active' && daysSinceLast !== null && daysSinceLast <= 3;
   const isForeignCurrency = subscription.currency !== workspaceCurrency;
-
-  const domain = useMemo(() => resolveBrandDomain(subscription), [subscription]);
-  const logoSrc = domain && !logoFailed ? `https://www.google.com/s2/favicons?domain=${domain}&sz=64` : null;
 
   const leftBarColor = isTrueOverdue
     ? 'var(--danger)'
@@ -172,30 +122,10 @@ export const RenewalRow: React.FC<RenewalRowProps> = ({
         onClick={() => onSelect(subscription.id)}
         className="w-full text-left flex items-center justify-between gap-3 focus-visible:outline-none focus-visible:shadow-[var(--ring)] rounded-[var(--radius-sm)]"
       >
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div
-            className="w-11 h-11 rounded-[var(--radius-md)] border border-[var(--border)] flex items-center justify-center shrink-0 overflow-hidden text-sm font-semibold text-[var(--text)]"
-            style={{ background: monogramGradient(subscription.name) }}
-          >
-            {logoSrc ? (
-              <img
-                src={logoSrc}
-                alt=""
-                className="w-6 h-6 rounded-[4px] object-contain"
-                loading="lazy"
-                onLoad={(e) => {
-                  if (e.currentTarget.naturalWidth < 24) {
-                    setLogoFailed(true);
-                  }
-                }}
-                onError={() => setLogoFailed(true)}
-              />
-            ) : (
-              <span>{subscription.initials}</span>
-            )}
-          </div>
+        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+          <SubscriptionLogo subscription={subscription} size="lg" />
 
-          <div className="flex flex-col gap-1 min-w-0">
+          <div className="flex flex-col gap-1 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <span className="text-sm font-medium text-[var(--text)] truncate" title={subscription.name}>
                 {subscription.name}
@@ -215,7 +145,7 @@ export const RenewalRow: React.FC<RenewalRowProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-col items-end gap-0.5 shrink-0">
+        <div className="flex flex-col items-end gap-0.5 shrink-0 text-right">
           {isTrial ? (
             <>
               <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">

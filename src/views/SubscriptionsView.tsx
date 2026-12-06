@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { SubscriptionLogo } from '../components/SubscriptionLogo';
 import {
   formatCycleLabel,
   formatMoney,
@@ -284,11 +285,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                   className="w-full text-left rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-gutter-lg shadow-[0_2px_12px_-2px_rgba(26,27,35,0.05)] flex items-center justify-between gap-gutter-md active:scale-[0.99] transition-transform"
                 >
                   <div className="flex items-center gap-gutter-md min-w-0">
-                    <div
-                      className={`w-11 h-11 rounded-md ${sub.avatarBg} flex items-center justify-center font-headline text-title-md shrink-0`}
-                    >
-                      {sub.initials}
-                    </div>
+                    <SubscriptionLogo subscription={sub} size="lg" />
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
                         {sub.name}
@@ -375,11 +372,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     >
                       <td className="py-3.5 px-4 font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                         <div className="flex items-center gap-gutter-sm">
-                          <span
-                            className={`w-8 h-8 rounded-sm ${sub.avatarBg} inline-flex items-center justify-center font-headline text-label-sm shrink-0`}
-                          >
-                            {sub.initials}
-                          </span>
+                          <SubscriptionLogo subscription={sub} size="sm" />
                           <span>{sub.name}</span>
                         </div>
                       </td>
